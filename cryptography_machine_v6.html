@@ -1,0 +1,511 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  .term { font-family: 'Courier New', monospace; background: #0a0f0a; color: #00ff41; min-height: 600px; border-radius: 8px; overflow: hidden; border: 1px solid #1a3a1a; }
+  .term-header { background: #0d150d; border-bottom: 1px solid #1a3a1a; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+  .term-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .term-title { color: #00ff41; font-size: 12px; letter-spacing: 2px; flex: 1; text-align: center; }
+  .tabs { display: flex; background: #0d150d; border-bottom: 1px solid #1a3a1a; flex-wrap: wrap; }
+  .tab { padding: 8px 13px; font-size: 11px; letter-spacing: 1px; cursor: pointer; color: #005a10; border-right: 1px solid #1a3a1a; transition: all 0.2s; }
+  .tab.active { color: #00ff41; background: #0a0f0a; border-bottom: 2px solid #00ff41; }
+  .tab:hover { color: #00cc33; }
+  .panel { display: none; padding: 16px; }
+  .panel.active { display: block; }
+  .label { font-size: 10px; letter-spacing: 2px; color: #00aa2a; margin-bottom: 6px; }
+  .input-row { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; flex-wrap: wrap; }
+  textarea, input[type=text], select { background: #0d150d; border: 1px solid #1a3a1a; color: #00ff41; font-family: 'Courier New', monospace; font-size: 12px; padding: 8px; border-radius: 4px; width: 100%; resize: vertical; }
+  textarea:focus, input[type=text]:focus, select:focus { outline: none; border-color: #00ff41; }
+  select option { background: #0d150d; }
+  .btn { background: #0d150d; border: 1px solid #00aa2a; color: #00ff41; font-family: 'Courier New', monospace; font-size: 11px; letter-spacing: 1px; padding: 8px 14px; cursor: pointer; border-radius: 4px; white-space: nowrap; transition: all 0.2s; }
+  .btn:hover { background: #1a3a1a; border-color: #00ff41; }
+  .btn.danger { border-color: #aa2a00; color: #ff4100; }
+  .btn.off { border-color: #333; color: #555; }
+  .output-box { background: #050a05; border: 1px solid #1a3a1a; border-radius: 4px; padding: 12px; min-height: 60px; font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; }
+  .live-box { background: #050a05; border: 1px solid #1a3a1a; border-radius: 4px; padding: 12px; min-height: 70px; font-size: 13px; line-height: 1.8; word-break: break-all; }
+  .rtty-box { background: #050a05; border: 1px solid #00aaff33; border-radius: 4px; padding: 12px; min-height: 70px; font-size: 13px; line-height: 1.8; word-break: break-all; color: #00aaff; }
+  .warn-box { background: #050a05; border: 1px solid #ffaa0033; border-radius: 4px; padding: 10px; font-size: 11px; line-height: 1.7; color: #ffaa00; }
+  .log-box { background: #050a05; border: 1px solid #1a3a1a; border-radius: 4px; padding: 10px; height: 200px; overflow-y: auto; font-size: 11px; line-height: 1.7; }
+  .log-entry { color: #00cc33; }
+  .log-entry.warn { color: #ffaa00; }
+  .log-entry.alert { color: #ff4100; }
+  .log-entry.info { color: #00aaff; }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat { background: #050a05; border: 1px solid #1a3a1a; border-radius: 4px; padding: 10px; text-align: center; }
+  .stat-val { font-size: 20px; font-weight: bold; color: #00ff41; }
+  .stat-lbl { font-size: 10px; color: #00aa2a; letter-spacing: 1px; margin-top: 2px; }
+  .bar-wrap { margin-bottom: 8px; }
+  .bar-label { font-size: 10px; color: #00aa2a; margin-bottom: 3px; display: flex; justify-content: space-between; }
+  .bar-track { background: #0d150d; border-radius: 2px; height: 8px; }
+  .bar-fill { height: 8px; border-radius: 2px; background: #00ff41; transition: width 0.5s; }
+  .bar-fill.warn { background: #ffaa00; }
+  .bar-fill.alert { background: #ff4100; }
+  .cipher-badge { display: inline-block; padding: 3px 10px; border-radius: 3px; font-size: 11px; letter-spacing: 1px; margin-top: 6px; }
+  .cipher-badge.otp { border: 1px solid #00aaff; color: #00aaff; }
+  .cipher-badge.vigenere { border: 1px solid #ffaa00; color: #ffaa00; }
+  .cipher-badge.caesar { border: 1px solid #00ff41; color: #00ff41; }
+  .cipher-badge.morse { border: 1px solid #aa00ff; color: #aa00ff; }
+  .cipher-badge.unknown { border: 1px solid #ff4100; color: #ff4100; }
+  .section { margin-bottom: 14px; }
+  .divider { border: none; border-top: 1px solid #1a3a1a; margin: 10px 0; }
+  .kiwi-dot { width: 8px; height: 8px; border-radius: 50%; background: #555; display: inline-block; margin-right: 6px; }
+  .kiwi-dot.connected { background: #00ff41; animation: blink 2s infinite; }
+  .kiwi-dot.connecting { background: #ffaa00; animation: blink 0.5s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+  .scope-canvas { width: 100%; height: 80px; background: #050a05; border: 1px solid #1a3a1a; border-radius: 4px; display: block; }
+  .node-item { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px solid #0d150d; font-size: 11px; }
+  .node-item:last-child { border-bottom: none; }
+  .freq-pill { background: #0d150d; border: 1px solid #1a3a1a; border-radius: 3px; padding: 2px 8px; font-size: 10px; cursor: pointer; color: #00aa2a; }
+  .freq-pill:hover { border-color: #00ff41; color: #00ff41; }
+  .rssi-bar { height: 4px; background: #0d150d; border-radius: 2px; margin-top: 4px; }
+  .rssi-fill { height: 4px; border-radius: 2px; background: #00ff41; transition: width 0.5s; }
+  .highlight { color: #ffaa00; }
+  .dim { color: #005a10; }
+  .setup-box { background: #050a05; border: 1px solid #ffaa00; border-radius: 4px; padding: 10px; font-size: 11px; line-height: 1.8; color: #ffaa00; margin-bottom: 12px; }
+  .audio-player { background: #050a05; border: 1px solid #1a3a1a; border-radius: 4px; padding: 10px; display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .vol-slider { flex: 1; accent-color: #00ff41; }
+  .play-btn { width: 36px; height: 36px; border-radius: 50%; background: #0d150d; border: 1px solid #00aa2a; color: #00ff41; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .play-btn.playing { border-color: #ff4100; color: #ff4100; }
+
+  /* Mode badge */
+  .mode-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 4px; font-size: 11px; letter-spacing: 2px; font-weight: bold; }
+  .mode-badge.cw { border: 1px solid #00ff41; color: #00ff41; }
+  .mode-badge.rtty { border: 1px solid #00aaff; color: #00aaff; }
+  .mode-badge.ft8 { border: 1px solid #ffaa00; color: #ffaa00; }
+  .mode-badge.unknown { border: 1px solid #333; color: #555; }
+  .mode-badge.silence { border: 1px solid #ff4100; color: #ff4100; }
+  .mode-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: blink 1s infinite; }
+
+  /* Lock indicator */
+  .lock-indicator { font-size: 10px; letter-spacing: 1px; padding: 3px 8px; border-radius: 3px; }
+  .lock-indicator.locked { border: 1px solid #00ff41; color: #00ff41; }
+  .lock-indicator.unlocked { border: 1px solid #ff4100; color: #ff4100; }
+
+  .flash { animation: flashit 0.4s; }
+  @keyframes flashit { 0%{opacity:0.2} 100%{opacity:1} }
+  .confidence-bar { height: 3px; background: #0d150d; border-radius: 2px; margin-top: 4px; }
+  .confidence-fill { height: 3px; border-radius: 2px; background: #00aaff; transition: width 0.5s; }
+</style>
+
+<div class="term" role="main" aria-label="SIGIL crypto engine v6 with honest mode detection">
+  <h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">SIGIL crypto engine with live signal mode detection and honest decoder states</h2>
+  <div class="term-header">
+    <div class="term-dot" style="background:#ff5f57"></div>
+    <div class="term-dot" style="background:#febc2e"></div>
+    <div class="term-dot" style="background:#28c840"></div>
+    <div class="term-title">◈ SIGIL CRYPTO ENGINE v6.0 ◈</div>
+    <div id="modeBadgeHeader" style="font-size:11px; color:#005a10">● NO SIGNAL</div>
+  </div>
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('kiwi',this)">KIWI RADIO</div>
+    <div class="tab" onclick="switchTab('live',this)">LIVE DECODE</div>
+    <div class="tab" onclick="switchTab('decode',this)">MANUAL DECODE</div>
+    <div class="tab" onclick="switchTab('analyse',this)">ANALYSE</div>
+    <div class="tab" onclick="switchTab('otp',this)">OTP</div>
+    <div class="tab" onclick="switchTab('log',this)">ANOMALY LOG</div>
+  </div>
+
+  <!-- KIWI RADIO -->
+  <div class="panel active" id="tab-kiwi">
+    <div class="setup-box">⚠ Run: <span style="color:#00ff41">python kiwi_proxy.py --freq 7030 --mode CW --ws-port 9000 --http-port 9001</span><br>For RTTY: <span style="color:#00ff41">--freq 14080 --mode USB --baud 50</span></div>
+    <div class="section">
+      <div class="label">PROXY CONNECTION</div>
+      <div class="input-row">
+        <input type="text" id="proxyUrl" value="ws://localhost:9000" style="max-width:220px">
+        <button class="btn" id="proxyBtn" onclick="toggleProxy()">◉ CONNECT</button>
+        <span style="font-size:11px; color:#00aa2a"><span class="kiwi-dot" id="kiwiDot"></span><span id="kiwiStatus">OFFLINE</span></span>
+      </div>
+    </div>
+    <div class="section">
+      <div class="label">AUDIO OUTPUT</div>
+      <div class="audio-player">
+        <button class="play-btn" id="playBtn" onclick="toggleAudio()">▶</button>
+        <div style="flex:1"><div style="font-size:10px; color:#00aa2a; margin-bottom:4px">VOLUME</div>
+        <input type="range" class="vol-slider" id="volSlider" min="0" max="100" value="70" oninput="setVolume(this.value)"></div>
+        <span style="font-size:11px; color:#00aa2a" id="audioStatus">STOPPED</span>
+      </div>
+    </div>
+    <div class="section">
+      <div class="label">TUNE FREQUENCY</div>
+      <div class="input-row">
+        <input type="text" id="freqInput" value="7030" style="max-width:90px">
+        <select id="modeSelect" style="max-width:90px">
+          <option value="CW">CW</option>
+          <option value="USB">USB</option>
+          <option value="AM">AM</option>
+          <option value="LSB">LSB</option>
+        </select>
+        <button class="btn" onclick="tuneFreq()">▶ TUNE</button>
+      </div>
+      <div class="label">QUICK TUNE</div>
+      <div style="background:#050a05; border:1px solid #1a3a1a; border-radius:4px; padding:10px;">
+        <div class="node-item"><span><span class="highlight">UVB-76 Buzzer</span> 4625 AM</span><span class="freq-pill" onclick="quickTune(4625,'AM')">TUNE</span></div>
+        <div class="node-item"><span><span class="highlight">40m CW Beacons</span> 7030 CW ★ Morse</span><span class="freq-pill" onclick="quickTune(7030,'CW')">TUNE</span></div>
+        <div class="node-item"><span><span class="highlight">NCDXF Beacon</span> 14100 CW ★ Morse</span><span class="freq-pill" onclick="quickTune(14100,'CW')">TUNE</span></div>
+        <div class="node-item"><span><span class="highlight">40m RTTY</span> 7035 USB ★ RTTY</span><span class="freq-pill" onclick="quickTune(7035,'USB')">TUNE</span></div>
+        <div class="node-item"><span><span class="highlight">20m RTTY</span> 14080 USB ★ RTTY</span><span class="freq-pill" onclick="quickTune(14080,'USB')">TUNE</span></div>
+        <div class="node-item"><span><span class="highlight">20m FT8</span> 14074 USB ⚠ needs WSJT-X</span><span class="freq-pill" onclick="quickTune(14074,'USB')">TUNE</span></div>
+        <div class="node-item"><span><span class="highlight">M12 Russian Man</span> 5765 USB</span><span class="freq-pill" onclick="quickTune(5765,'USB')">TUNE</span></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="label">LIVE SIGNAL</div>
+      <canvas class="scope-canvas" id="kiwiScope" role="img" aria-label="Live waveform"></canvas>
+      <div style="margin-top:6px; display:flex; gap:10px; font-size:11px; color:#00aa2a; flex-wrap:wrap; align-items:center">
+        <span>RSSI: <span id="rssiVal" class="highlight">—</span> dB</span>
+        <span>FREQ: <span id="freqDisplay" class="highlight">—</span> kHz</span>
+        <span>MODE: <span id="modeDisplay" class="highlight">—</span></span>
+        <span>FRAMES: <span id="frameCount" class="highlight">0</span></span>
+        <span>DOM: <span id="domFreq" class="highlight">—</span> Hz</span>
+      </div>
+      <div class="rssi-bar"><div class="rssi-fill" id="rssiFill" style="width:0%"></div></div>
+    </div>
+    <div class="section">
+      <div class="label">PROXY STATUS</div>
+      <div class="output-box" id="kiwiStatusBox" style="min-height:40px"><span class="dim">Not connected</span></div>
+    </div>
+  </div>
+
+  <!-- LIVE DECODE -->
+  <div class="panel" id="tab-live">
+
+    <!-- Signal mode identification banner -->
+    <div style="background:#050a05; border:1px solid #1a3a1a; border-radius:4px; padding:12px; margin-bottom:14px;">
+      <div class="label">SIGNAL MODE IDENTIFICATION</div>
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:4px">
+        <div id="modeBadge" class="mode-badge unknown"><span class="mode-dot"></span>NO SIGNAL</div>
+        <div style="flex:1">
+          <div style="font-size:10px; color:#005a10; margin-bottom:3px">CONFIDENCE</div>
+          <div class="confidence-bar"><div class="confidence-fill" id="confidenceFill" style="width:0%"></div></div>
+        </div>
+        <div id="rttyLockBadge" class="lock-indicator unlocked">NO RTTY LOCK</div>
+      </div>
+      <div style="margin-top:8px; font-size:11px; color:#005a10" id="modeAdvice">Tune to a frequency and connect to identify the signal mode.</div>
+    </div>
+
+    <!-- MORSE -->
+    <div class="section" id="section-morse">
+      <div class="label">MORSE DECODE — LIVE</div>
+      <div class="live-box" id="morseOutput"><span class="dim">Waiting for CW signal — tune to 7030 or 14100 CW</span></div>
+      <div style="margin-top:4px; font-size:11px; color:#005a10">Last: <span id="morseLastSymbol" class="highlight">—</span> &nbsp;|&nbsp; Chars: <span id="morseCharCount" class="highlight">0</span></div>
+      <button class="btn danger" style="margin-top:6px" onclick="clearMorse()">✕ CLEAR</button>
+    </div>
+
+    <hr class="divider">
+
+    <!-- RTTY -->
+    <div class="section">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px">
+        <div class="label" style="margin:0; color:#00aaff">RTTY / BAUDOT DECODE — LIVE</div>
+        <span id="rttyLockSmall" class="lock-indicator unlocked" style="font-size:10px">NO LOCK</span>
+        <span style="font-size:10px; color:#00aaff55">Mark: <span id="rttyMark">—</span> Hz  Space: <span id="rttySpace">—</span> Hz</span>
+      </div>
+      <div class="rtty-box" id="rttyOutput"><span style="color:#00aaff33">Waiting for RTTY lock — proxy must detect two FSK tones with ~170Hz separation</span></div>
+      <div style="margin-top:4px; font-size:11px; color:#00aaff55">Chars: <span id="rttyCharCount" style="color:#00aaff">0</span></div>
+      <button class="btn danger" style="margin-top:6px" onclick="clearRtty()">✕ CLEAR</button>
+    </div>
+
+    <hr class="divider">
+
+    <div class="section">
+      <div class="label">SIGNAL ANALYSIS</div>
+      <div class="output-box" id="signalOutput" style="min-height:50px"><span class="dim">Analysis every 2 seconds...</span></div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="section">
+      <div class="label">VOICE-TO-NUMBERS</div>
+      <div class="input-row">
+        <button class="btn" id="speechBtn" onclick="toggleSpeech()">◉ START</button>
+        <span style="font-size:11px; color:#00aa2a"><span style="width:8px;height:8px;border-radius:50%;background:#ff4100;display:inline-block;margin-right:6px" id="speechDot"></span><span id="speechStatus">OFFLINE</span></span>
+      </div>
+      <div class="output-box" id="speechOutput" style="min-height:40px"><span class="dim">—</span></div>
+    </div>
+  </div>
+
+  <!-- MANUAL DECODE -->
+  <div class="panel" id="tab-decode">
+    <div class="section">
+      <div class="label">INPUT MODE</div>
+      <div class="input-row">
+        <select id="decodeMode" onchange="updateDecodeMode()" style="max-width:180px">
+          <option value="auto">AUTO DETECT</option>
+          <option value="morse">MORSE CODE</option>
+          <option value="numbers">NUMBER GROUPS</option>
+          <option value="caesar">CAESAR CIPHER</option>
+          <option value="vigenere">VIGENÈRE CIPHER</option>
+          <option value="baudot">BAUDOT/RTTY</option>
+        </select>
+        <input type="text" id="vigKey" placeholder="KEY (Vigenère)" style="max-width:150px; display:none">
+      </div>
+      <div class="label">INPUT</div>
+      <textarea id="decodeInput" rows="4" placeholder="Paste Morse, number groups, RTTY text, or ciphertext..."></textarea>
+    </div>
+    <div class="input-row">
+      <button class="btn" onclick="runDecode()">▶ DECODE</button>
+      <button class="btn" onclick="runAutoDetect()">◈ AUTO DETECT</button>
+      <button class="btn danger" onclick="clearDecode()">✕ CLEAR</button>
+    </div>
+    <div class="section">
+      <div class="label">DECODED OUTPUT</div>
+      <div class="output-box" id="decodeOutput"><span class="dim">Awaiting input...</span></div>
+    </div>
+    <div class="section">
+      <div class="label">CIPHER ID</div>
+      <div id="cipherBadge"></div>
+      <div id="cipherNotes" class="output-box" style="min-height:40px; margin-top:6px"><span class="dim">—</span></div>
+    </div>
+  </div>
+
+  <!-- ANALYSE -->
+  <div class="panel" id="tab-analyse">
+    <div class="section">
+      <div class="label">TEXT TO ANALYSE</div>
+      <textarea id="analyseInput" rows="3" placeholder="Paste intercepted text..."></textarea>
+      <div class="input-row" style="margin-top:8px"><button class="btn" onclick="runAnalysis()">▶ RUN CRYPTANALYSIS</button></div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat"><div class="stat-val" id="statIoC">—</div><div class="stat-lbl">INDEX OF COINCIDENCE</div></div>
+      <div class="stat"><div class="stat-val" id="statEntropy">—</div><div class="stat-lbl">ENTROPY (bits)</div></div>
+      <div class="stat"><div class="stat-val" id="statKeyLen">—</div><div class="stat-lbl">EST. KEY LENGTH</div></div>
+    </div>
+    <div class="section"><div class="label">FREQUENCY DISTRIBUTION</div><div id="freqBars"></div></div>
+    <hr class="divider">
+    <div class="section"><div class="label">KASISKI</div><div class="output-box" id="kasiskiOutput" style="min-height:40px"><span class="dim">Run analysis first</span></div></div>
+    <div class="section"><div class="label">CIPHER VERDICT</div><div class="output-box" id="verdictOutput" style="min-height:40px"><span class="dim">—</span></div></div>
+  </div>
+
+  <!-- OTP -->
+  <div class="panel" id="tab-otp">
+    <div class="section">
+      <div class="label">GENERATE OTP PAD</div>
+      <div class="input-row"><input type="text" id="otpLength" placeholder="Groups (default 50)" style="max-width:200px"><button class="btn" onclick="generateOTP()">◈ GENERATE</button></div>
+      <div class="output-box" id="otpPad" style="min-height:60px; word-break:break-all"><span class="dim">—</span></div>
+    </div>
+    <hr class="divider">
+    <div class="section">
+      <div class="label">ENCRYPT → NUMBER GROUPS</div>
+      <textarea id="otpPlaintext" rows="2" placeholder="Plaintext..."></textarea>
+      <div class="input-row" style="margin-top:8px"><input type="text" id="otpEncKey" placeholder="Key" style="flex:1"><button class="btn" onclick="otpEncrypt()">▶ ENCRYPT</button></div>
+      <div class="output-box" id="otpEncOutput" style="margin-top:6px"><span class="dim">—</span></div>
+    </div>
+    <hr class="divider">
+    <div class="section">
+      <div class="label">DECRYPT NUMBER GROUPS</div>
+      <textarea id="otpCipherGroups" rows="2" placeholder="Number groups..."></textarea>
+      <div class="input-row" style="margin-top:8px"><input type="text" id="otpDecKey" placeholder="Key" style="flex:1"><button class="btn" onclick="otpDecrypt()">▶ DECRYPT</button></div>
+      <div class="output-box" id="otpDecOutput" style="margin-top:6px"><span class="dim">—</span></div>
+    </div>
+  </div>
+
+  <!-- LOG -->
+  <div class="panel" id="tab-log">
+    <div class="section"><div class="label">ANOMALY LOG</div><div class="log-box" id="anomalyLog"></div></div>
+    <div class="input-row" style="margin-top:8px">
+      <button class="btn danger" onclick="clearLog()">✕ CLEAR</button>
+      <button class="btn" onclick="simulateAnomaly()">◉ SIMULATE</button>
+    </div>
+    <hr class="divider">
+    <div class="section">
+      <div class="label">FREQUENCY GUIDE</div>
+      <div class="output-box" style="font-size:11px; line-height:1.9">
+<span class="highlight">7030 kHz CW</span>    → Morse decoder active. Look for callsigns like "DE G0ABC"
+<span class="highlight">14100 kHz CW</span>   → NCDXF international beacon. Strong, clean Morse 24/7
+<span class="highlight">7035 kHz USB</span>   → 40m RTTY. Proxy locks FSK tones automatically
+<span class="highlight">14080 kHz USB</span>  → 20m RTTY. Busy daytime. Use --baud 50
+<span class="highlight">14074 kHz USB</span>  → FT8. Machine detects it but can't decode — use WSJT-X
+<span class="highlight">14076 kHz USB</span>  → FT4. Same — needs WSJT-X
+<span class="highlight">4625 kHz AM</span>    → UVB-76 Buzzer. Carrier monitoring, anomaly detection
+<span class="highlight">5765 kHz USB</span>   → M12 Russian Man numbers station</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MORSE_REV = {'.-':'A','-...':'B','-.-.':'C','-..':'D','.':'E','..-.':'F','--.':'G','....':'H','..':'I','.---':'J','-.-':'K','.-..':'L','--':'M','-.':'N','---':'O','.--.':'P','--.-':'Q','.-.':'R','...':'S','-':'T','..-':'U','...-':'V','.--':'W','-..-':'X','-.--':'Y','--..':'Z','-----':'0','.----':'1','..---':'2','...--':'3','....-':'4','.....':'5','-....':'6','--...':'7','---..':'8','----.':'9','.-.-.-':'.','--..--':',','..--..':'?','-...-':'='};
+const BAUDOT = {'00000':' ','00001':'E','00010':'\n','00011':'A','00100':' ','00101':'S','00110':'I','00111':'U','01000':'\n','01001':'D','01010':'R','01011':'J','01100':'N','01101':'F','01110':'C','01111':'K','10000':'T','10001':'Z','10010':'L','10011':'W','10100':'H','10101':'Y','10110':'P','10111':'Q','11000':'O','11001':'B','11010':'G','11011':'FIGS','11100':'M','11101':'X','11110':'V','11111':'LTRS'};
+
+let logEntries=[], proxyWs=null, proxyConnected=false, frameCount=0;
+let kiwiScopeCtx=null, morseText='', morseCharCount=0, rttyText='', rttyCharCount=0;
+let speechRecognition=null, speechActive=false;
+let audioCtx=null, audioPlaying=false, audioVolume=0.7, audioNextTime=0;
+const SAMPLE_RATE=12000;
+
+function ts(){const n=new Date();return`[${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}:${String(n.getSeconds()).padStart(2,'0')}Z]`;}
+function addLog(msg,type='log'){logEntries.unshift({ts:ts(),msg,type});if(logEntries.length>200)logEntries.pop();renderLog();}
+function renderLog(){document.getElementById('anomalyLog').innerHTML=logEntries.slice(0,100).map(e=>`<div class="log-entry ${e.type}">${e.ts} ${e.msg}</div>`).join('');}
+function clearLog(){logEntries=[];renderLog();}
+function switchTab(name,el){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));if(el)el.classList.add('active');document.getElementById('tab-'+name).classList.add('active');}
+
+function updateModeDisplay(mode, confidence, rttyLocked, rttyMark, rttySpace, advice) {
+  const badge = document.getElementById('modeBadge');
+  const header = document.getElementById('modeBadgeHeader');
+  const fill = document.getElementById('confidenceFill');
+  const lockBadge = document.getElementById('rttyLockBadge');
+  const lockSmall = document.getElementById('rttyLockSmall');
+  const adviceEl = document.getElementById('modeAdvice');
+
+  fill.style.width = confidence + '%';
+
+  const modeClasses = {
+    'CW': 'cw', 'RTTY': 'rtty', 'FT8/FT4': 'ft8', 'PSK31': 'ft8',
+    'SILENCE': 'silence', 'UNKNOWN': 'unknown', 'FSK': 'rtty'
+  };
+  const cls = modeClasses[mode] || 'unknown';
+  badge.className = `mode-badge ${cls}`;
+  badge.innerHTML = `<span class="mode-dot"></span>${mode} ${confidence > 0 ? confidence+'%' : ''}`;
+  header.textContent = `● ${mode}`;
+  header.style.color = cls === 'cw' ? '#00ff41' : cls === 'rtty' ? '#00aaff' : cls === 'ft8' ? '#ffaa00' : '#555';
+
+  if (rttyLocked) {
+    lockBadge.textContent = `RTTY LOCKED ${rttyMark}/${rttySpace}Hz`;
+    lockBadge.className = 'lock-indicator locked';
+    lockSmall.textContent = 'LOCKED';
+    lockSmall.className = 'lock-indicator locked';
+    document.getElementById('rttyMark').textContent = rttyMark;
+    document.getElementById('rttySpace').textContent = rttySpace;
+  } else {
+    lockBadge.textContent = 'NO RTTY LOCK';
+    lockBadge.className = 'lock-indicator unlocked';
+    lockSmall.textContent = 'NO LOCK';
+    lockSmall.className = 'lock-indicator unlocked';
+  }
+
+  const adviceMap = {
+    'CW': 'CW/Morse detected — Morse decoder active. Expect callsigns like "CQ DE G0ABC".',
+    'RTTY': rttyLocked ? `RTTY locked — Baudot decoder running. Expect "CQ CQ DE [callsign]".` : 'RTTY/FSK detected but not locked — searching for 170Hz tone pair.',
+    'FT8/FT4': 'FT8/FT4 digital mode detected — this machine cannot decode it. Use WSJT-X software.',
+    'PSK31': 'PSK31 detected — this machine cannot decode it. Use Fldigi software.',
+    'FSK': 'FSK signal — looking for RTTY lock (170Hz shift between two tones).',
+    'SILENCE': 'No signal — carrier may have dropped or frequency is quiet.',
+    'UNKNOWN': 'Signal present but mode unidentified — try a different frequency.',
+  };
+  if (adviceEl) adviceEl.textContent = adviceMap[mode] || 'Analysing signal...';
+}
+
+// ---- AUDIO ----
+function toggleAudio(){audioPlaying?stopAudio():startAudio();}
+function startAudio(){try{audioCtx=new(window.AudioContext||window.webkitAudioContext)({sampleRate:SAMPLE_RATE});audioNextTime=audioCtx.currentTime;audioPlaying=true;document.getElementById('playBtn').textContent='■';document.getElementById('playBtn').classList.add('playing');document.getElementById('audioStatus').textContent='PLAYING';addLog('Audio started','info');}catch(e){addLog('Audio failed: '+e.message,'warn');}}
+function stopAudio(){if(audioCtx){audioCtx.close();audioCtx=null;}audioPlaying=false;document.getElementById('playBtn').textContent='▶';document.getElementById('playBtn').classList.remove('playing');document.getElementById('audioStatus').textContent='STOPPED';}
+function setVolume(v){audioVolume=v/100;}
+function playAudioChunk(samples){if(!audioPlaying||!audioCtx)return;try{const buf=audioCtx.createBuffer(1,samples.length,SAMPLE_RATE);const d=buf.getChannelData(0);for(let i=0;i<samples.length;i++)d[i]=samples[i]/32768*audioVolume;const src=audioCtx.createBufferSource();src.buffer=buf;src.connect(audioCtx.destination);const now=audioCtx.currentTime;if(audioNextTime<now)audioNextTime=now+0.05;src.start(audioNextTime);audioNextTime+=buf.duration;}catch(e){}}
+
+// ---- PROXY ----
+function toggleProxy(){proxyConnected?disconnectProxy():connectProxy();}
+function connectProxy(){
+  const url=document.getElementById('proxyUrl').value||'ws://localhost:9000';
+  document.getElementById('kiwiDot').className='kiwi-dot connecting';
+  document.getElementById('kiwiStatus').textContent='CONNECTING...';
+  try{
+    proxyWs=new WebSocket(url);
+    proxyWs.onopen=()=>{proxyConnected=true;document.getElementById('kiwiDot').className='kiwi-dot connected';document.getElementById('kiwiStatus').textContent='KIWI LIVE';document.getElementById('proxyBtn').textContent='◉ DISCONNECT';addLog('Proxy connected','info');};
+    proxyWs.onmessage=(evt)=>{try{handleProxyMessage(JSON.parse(evt.data));}catch(e){}};
+    proxyWs.onclose=()=>{proxyConnected=false;document.getElementById('kiwiDot').className='kiwi-dot';document.getElementById('kiwiStatus').textContent='OFFLINE';document.getElementById('proxyBtn').textContent='◉ CONNECT';addLog('Proxy disconnected','warn');};
+    proxyWs.onerror=()=>{proxyConnected=false;document.getElementById('kiwiDot').className='kiwi-dot';document.getElementById('kiwiStatus').textContent='FAILED';document.getElementById('kiwiStatusBox').textContent='Connection failed — is kiwi_proxy.py running?';document.getElementById('proxyBtn').textContent='◉ CONNECT';addLog('Proxy failed','alert');};
+  }catch(e){addLog('Error: '+e.message,'alert');}
+}
+function disconnectProxy(){if(proxyWs){proxyWs.close();proxyWs=null;}proxyConnected=false;document.getElementById('kiwiDot').className='kiwi-dot';document.getElementById('kiwiStatus').textContent='OFFLINE';document.getElementById('proxyBtn').textContent='◉ CONNECT';stopAudio();}
+
+function handleProxyMessage(msg) {
+  if (msg.type==='status') {
+    document.getElementById('kiwiStatusBox').textContent=`${msg.msg}\nHost: ${msg.host||'—'}  Freq: ${msg.freq||'—'} kHz  Mode: ${msg.mode||'—'}\nConnected: ${msg.connected}`;
+    if(msg.freq)document.getElementById('freqDisplay').textContent=msg.freq;
+    if(msg.mode)document.getElementById('modeDisplay').textContent=msg.mode;
+  } else if (msg.type==='audio') {
+    frameCount++;
+    document.getElementById('frameCount').textContent=frameCount;
+    if(msg.rssi!==undefined){document.getElementById('rssiVal').textContent=msg.rssi;const pct=Math.max(0,Math.min(100,(msg.rssi+120)/80*100));const fill=document.getElementById('rssiFill');fill.style.width=pct+'%';fill.style.background=pct>60?'#00ff41':pct>30?'#ffaa00':'#ff4100';}
+    if(msg.samples)drawKiwiScope(msg.samples);
+    if(msg.raw)playAudioChunk(msg.raw);
+  } else if (msg.type==='decode') {
+    handleDecodeResult(msg);
+  } else if (msg.type==='anomaly') {
+    addLog(msg.msg, msg.severity||'info');
+    document.getElementById('signalOutput').textContent=`${ts()} ${msg.msg}`;
+  } else if (msg.type==='freq_analysis') {
+    if(msg.dominant_hz)document.getElementById('domFreq').textContent=msg.dominant_hz;
+    const mode=msg.mode||'UNKNOWN';
+    const confidence=msg.confidence||0;
+    const rttyLocked=msg.rtty_locked||false;
+    updateModeDisplay(mode, confidence, rttyLocked, msg.rtty_mark||0, msg.rtty_space||0);
+    const top=(msg.top_freqs||[]).map(([f])=>`${f}Hz`).join('  ');
+    document.getElementById('signalOutput').textContent=
+      `${ts()} Mode: ${mode} (${confidence}%)\nDominant: ${msg.dominant_hz}Hz  RMS: ${msg.rms}  Spread: ${msg.spectral_spread||0}Hz\nTop: ${top}`;
+  }
+}
+
+function handleDecodeResult(msg) {
+  if(msg.decoder==='morse') {
+    if(msg.suppressed) {
+      document.getElementById('morseOutput').innerHTML=`<span style="color:#ffaa00">${msg.reason}</span>`;
+      return;
+    }
+    if(msg.char && msg.char.trim()) {
+      morseText+=msg.char; morseCharCount++;
+      const box=document.getElementById('morseOutput');
+      box.textContent=morseText;
+      box.classList.remove('flash');void box.offsetWidth;box.classList.add('flash');
+      document.getElementById('morseLastSymbol').textContent=msg.char.trim();
+      document.getElementById('morseCharCount').textContent=morseCharCount;
+      addLog(`Morse: "${msg.char.trim()}"`, 'info');
+    }
+  } else if(msg.decoder==='rtty') {
+    if(!msg.locked && msg.char==='') {
+      // Not locked — update status but don't add garbage text
+      return;
+    }
+    if(msg.char && msg.locked) {
+      rttyText+=msg.char; rttyCharCount++;
+      const box=document.getElementById('rttyOutput');
+      box.textContent=rttyText;
+      box.classList.remove('flash');void box.offsetWidth;box.classList.add('flash');
+      document.getElementById('rttyCharCount').textContent=rttyCharCount;
+      addLog(`RTTY: "${msg.char}"`, 'info');
+      document.getElementById('decodeInput').value=rttyText;
+    }
+  }
+}
+
+function clearMorse(){morseText='';morseCharCount=0;document.getElementById('morseOutput').innerHTML='<span class="dim">Cleared...</span>';document.getElementById('morseLastSymbol').textContent='—';document.getElementById('morseCharCount').textContent='0';}
+function clearRtty(){rttyText='';rttyCharCount=0;document.getElementById('rttyOutput').innerHTML='<span style="color:#00aaff33">Cleared — waiting for lock...</span>';document.getElementById('rttyCharCount').textContent='0';}
+
+function drawKiwiScope(samples){
+  const canvas=document.getElementById('kiwiScope');
+  if(!kiwiScopeCtx){canvas.width=canvas.offsetWidth||600;canvas.height=80;kiwiScopeCtx=canvas.getContext('2d');}
+  const ctx=kiwiScopeCtx,w=canvas.width,h=canvas.height;
+  ctx.fillStyle='#050a05';ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='#00ff41';ctx.lineWidth=1;ctx.beginPath();
+  const step=w/samples.length;let x=0;
+  for(let i=0;i<samples.length;i++){const y=h/2+(samples[i]/32768)*(h/2-4);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);x+=step;}
+  ctx.stroke();
+  ctx.strokeStyle='#1a3a1a';ctx.lineWidth=0.5;ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();
+}
+
+function tuneFreq(){const freq=parseFloat(document.getElementById('freqInput').value);const mode=document.getElementById('modeSelect').value;if(!freq||!proxyWs||!proxyConnected){addLog('Not connected','warn');return;}proxyWs.send(JSON.stringify({action:'tune',freq,mode}));document.getElementById('freqDisplay').textContent=freq;document.getElementById('modeDisplay').textContent=mode;clearMorse();clearRtty();updateModeDisplay('UNKNOWN',0,false,0,0);addLog(`Tuning to ${freq} kHz ${mode}`,'info');}
+function quickTune(freq,mode){document.getElementById('freqInput').value=freq;document.getElementById('modeSelect').value=mode;tuneFreq();}
+
+function toggleSpeech(){if(speechActive){if(speechRecognition)speechRecognition.stop();speechActive=false;document.getElementById('speechBtn').textContent='◉ START';document.getElementById('speechDot').style.animation='';document.getElementById('speechStatus').textContent='OFFLINE';return;}const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){document.getElementById('speechOutput').textContent='Not supported — use Chrome';return;}speechRecognition=new SR();speechRecognition.continuous=true;speechRecognition.interimResults=true;speechRecognition.lang='en-US';speechRecognition.onstart=()=>{speechActive=true;document.getElementById('speechBtn').textContent='◉ STOP';document.getElementById('speechDot').style.animation='blink 1s infinite';document.getElementById('speechStatus').textContent='LIVE';};speechRecognition.onresult=(e)=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript;document.getElementById('speechOutput').textContent=t;const nums=t.replace(/[^0-9\s]/g,'').trim();if(nums)document.getElementById('decodeInput').value=nums;};speechRecognition.onerror=(e)=>addLog('Speech: '+e.error,'warn');speechRecognition.onend=()=>{if(speechActive)speechRecognition.start();};speechRecognition.start();}
+
+// cipher functions
+function decodeMorse(input){return input.trim().toUpperCase().replace(/\|/g,'/').split(/\s{3,}|\s*\/\s*/).map(w=>w.trim().split(/\s+/).map(c=>MORSE_REV[c]||'?').join('')).join(' ');}
+function decodeCaesar(text,shift){return text.toUpperCase().split('').map(c=>(c>='A'&&c<='Z')?String.fromCharCode(((c.charCodeAt(0)-65-shift+26)%26)+65):c).join('');}
+function decodeVigenere(text,key){const k=key.toUpperCase().replace(/[^A-Z]/g,'');if(!k.length)return'ERROR';let ki=0;return text.toUpperCase().split('').map(c=>{if(c>='A'&&c<='Z'){const d=String.fromCharCode(((c.charCodeAt(0)-65-k.charCodeAt(ki%k.length)+65+26)%26)+65);ki++;return d;}return c;}).join('');}
+function numberGroupsToText(input){return input.replace(/[^0-9\s]/g,'').trim().split(/\s+/).map(g=>(g.match(/.{1,2}/g)||[]).map(p=>{const n=parseInt(p);return(n>=65&&n<=90)?String.fromCharCode(n):(n>=1&&n<=26)?String.fromCharCode(n+64):`[${p}]`;}).join('')).join(' ');}
+function calcIoC(text){const t=text.toUpperCase().replace(/[^A-Z]/g,'');if(t.length<2)return 0;const freq={};for(const c of t)freq[c]=(freq[c]||0)+1;const n=t.length;let sum=0;for(const f of Object.values(freq))sum+=f*(f-1);return sum/(n*(n-1));}
+function calcEntropy(text){const freq={};for(const c of text)freq[c]=(freq[c]||0)+1;const n=text.length;let h=0;for(const f of Object.values(freq)){const p=f/n;h-=p*Math.log2(p);}return h;}
+function detectCipherType(input){const letters=input.replace(/[^A-Za-z]/g,'').toUpperCase();const digits=input.replace(/[^0-9]/g,'').length;if(/[.\-\/]/.test(input)&&/\s{2,}/.test(input)&&/^[.\- \/]+$/.test(input.trim()))return'morse';if(/^\s*[\d\s]+$/.test(input)&&digits>letters.length)return'numbers';if(letters.length<10)return'unknown';const ioc=calcIoC(letters),entropy=calcEntropy(input);if(entropy>3.8)return'otp';if(ioc>0.065)return'plaintext';if(ioc>0.045)return'vigenere';return'caesar';}
+function bruteforceCaesar(text){const letters=text.toUpperCase().replace(/[^A-Z]/g,'');const ef={E:12.7,T:9.1,A:8.2,O:7.5,I:7.0,N:6.7,S:6.3,H:6.1,R:6.0,D:4.3,L:4.0,C:2.8,U:2.8,M:2.4,W:2.4,F:2.2,G:2.0,Y:2.0,P:1.9,B:1.5,V:1.0,K:0.8,J:0.2,X:0.2,Q:0.1,Z:0.1};let best={shift:0,score:-Infinity};for(let s=0;s<26;s++){const d=decodeCaesar(letters,s);let sc=0;for(const c of d)sc+=(ef[c]||0);if(sc>best.score)best={shift:s,score:sc};}return best;}
+function kasiskiEstimate(text){const t=text.toUpperCase().replace(/[^A-Z]/g,'');const trigrams={};for(let i=0;i<t.length-2;i++){const tri=t.slice(i,i+3);if(!trigrams[tri])trigrams[tri]=[];trigrams[tri].push(i);}const distances=[];for(const pos of Object.values(trigrams))if(pos.length>1)for(let i=1;i<pos.length;i++)distances.push(pos[i]-pos[i-1]);if(!distances.length)return null;const gcds={};for(const d of distances)for(let g=2;g<=Math.min(d,20);g++)if(d%g===0)gcds[g]=(gcds[g]||0)+1;return Object.entries(gcds).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>`${k} (×${v})`).join(', ');}
+function updateDecodeMode(){document.getElementById('vigKey').style.display=document.getElementById('decodeMode').value==='vigenere'?'block':'none';}
+function runAutoDetect(){const input=document.getElementById('decodeInput').value;if(!input.trim())return;const type=detectCipherType(input);document.getElementById('decodeMode').value=type==='plaintext'?'auto':type;updateDecodeMode();runDecode();}
+function runDecode(){const input=document.getElementById('decodeInput').value;const mode=document.getElementById('decodeMode').value;if(!input.trim())return;const detected=detectCipherType(input);const resolved=mode==='auto'?detected:mode;let output='',badge='',notes='';if(resolved==='morse'){output=decodeMorse(input);badge='morse';notes='Morse decoded via ITU table.';}else if(resolved==='caesar'){const b=bruteforceCaesar(input);output=decodeCaesar(input,b.shift);badge='caesar';notes=`Caesar shift ${b.shift}.`;}else if(resolved==='vigenere'){const key=document.getElementById('vigKey').value;if(!key){document.getElementById('decodeOutput').innerHTML='<span style="color:#ffaa00">Enter key above</span>';return;}output=decodeVigenere(input,key);badge='vigenere';notes=`Key: "${key.toUpperCase()}"`;}else if(resolved==='numbers'){output=numberGroupsToText(input);badge='otp';notes='OTP number groups — unbreakable without pad.';}else if(resolved==='baudot'){output=input.replace(/[^01\s]/g,'').trim().split(/\s+/).map(b=>BAUDOT[b]||'?').join('');badge='morse';notes='Baudot decode.';}else{output=`Type: ${detected.toUpperCase()}\n\nRun CRYPTANALYSIS in ANALYSE tab.`;badge='unknown';notes='Ambiguous.';}document.getElementById('decodeOutput').textContent=output||'—';document.getElementById('cipherBadge').innerHTML=`<span class="cipher-badge ${badge}">${badge.toUpperCase()}</span>`;document.getElementById('cipherNotes').textContent=notes;}
+function clearDecode(){document.getElementById('decodeInput').value='';document.getElementById('decodeOutput').innerHTML='<span class="dim">Awaiting input...</span>';document.getElementById('cipherBadge').innerHTML='';document.getElementById('cipherNotes').innerHTML='<span class="dim">—</span>';}
+function runAnalysis(){const input=document.getElementById('analyseInput').value;if(!input.trim())return;const letters=input.toUpperCase().replace(/[^A-Z]/g,'');const ioc=calcIoC(letters),entropy=calcEntropy(input),kasiski=kasiskiEstimate(letters);document.getElementById('statIoC').textContent=ioc.toFixed(4);document.getElementById('statEntropy').textContent=entropy.toFixed(2);const freq={};for(const c of letters)freq[c]=(freq[c]||0)+1;const sorted=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,8);const max=sorted[0]?.[1]||1;document.getElementById('freqBars').innerHTML=sorted.map(([c,f])=>{const pct=Math.round(f/letters.length*100);const w=Math.round(f/max*100);const cls=pct>12?'alert':pct>8?'warn':'';return`<div class="bar-wrap"><div class="bar-label"><span>${c}</span><span>${pct}%</span></div><div class="bar-track"><div class="bar-fill ${cls}" style="width:${w}%"></div></div></div>`;}).join('');let keyLen='—';if(kasiski){const first=parseInt(kasiski.split(' ')[0]);keyLen=first||'—';document.getElementById('kasiskiOutput').textContent=`GCDs: ${kasiski}\nKey length: ${first}`;}else document.getElementById('kasiskiOutput').textContent='No repeated trigrams.';document.getElementById('statKeyLen').textContent=keyLen;let verdict='';if(entropy>3.8){verdict='⚠ HIGH ENTROPY — probable OTP.';addLog('HIGH ENTROPY','alert');}else if(ioc>0.065){verdict='◈ NEAR-PLAINTEXT.';}else if(ioc>0.045){verdict=`◈ POLYALPHABETIC. Key length: ${keyLen}.`;}else{verdict='◈ MONOALPHABETIC — try CAESAR.';}document.getElementById('verdictOutput').textContent=verdict;}
+function generateOTP(){const n=parseInt(document.getElementById('otpLength').value)||50;document.getElementById('otpPad').textContent=Array.from({length:n},()=>String(Math.floor(Math.random()*90000)+10000)).join(' ');addLog(`OTP: ${n} groups`,'alert');}
+function otpEncrypt(){const plain=document.getElementById('otpPlaintext').value.toUpperCase().replace(/[^A-Z]/g,'');const keyRaw=document.getElementById('otpEncKey').value.replace(/\s/g,'');if(!plain||!keyRaw)return;const key=keyRaw.replace(/[^0-9A-Z]/gi,'');let kn=/^\d+$/.test(key)?(key.match(/.{1,5}/g)||[]).map(g=>parseInt(g)%26):key.split('').map(c=>c.charCodeAt(0)-65);const enc=plain.split('').map((c,i)=>String(((c.charCodeAt(0)-65+kn[i%kn.length])%26)+65).padStart(2,'0'));const groups=[];for(let i=0;i<enc.length;i+=5)groups.push(enc.slice(i,i+5).join(''));document.getElementById('otpEncOutput').textContent=`PREAMBLE: 000 000 000\nGROUPS: ${groups.length}\n\n${groups.join(' ')}\n\nOUTRO: 000 000 000`;}
+function otpDecrypt(){const raw=document.getElementById('otpCipherGroups').value.replace(/[^0-9\s]/g,'').trim();const keyRaw=document.getElementById('otpDecKey').value.replace(/\s/g,'');if(!raw||!keyRaw)return;const nums=(raw.replace(/\s+/g,'').match(/.{1,2}/g)||[]).map(Number);const key=keyRaw.replace(/[^0-9A-Z]/gi,'');let kn=/^\d+$/.test(key)?(key.match(/.{1,5}/g)||[]).map(g=>parseInt(g)%26):key.toUpperCase().split('').map(c=>c.charCodeAt(0)-65);const result=nums.map((n,i)=>{const dv=((n-65-kn[i%kn.length]+260)%26)+65;return(dv>=65&&dv<=90)?String.fromCharCode(dv):'?';}).join('');document.getElementById('otpDecOutput').textContent=result||'—';}
+function simulateAnomaly(){const a=[['FT8 digital mode detected — 14074 kHz — use WSJT-X to decode','warn'],['RTTY LOCKED — mark=2125Hz space=1955Hz shift=170Hz','alert'],['CW/Morse tone at 700Hz — decoder active','info'],['VOICE on UVB-76 — "ZEVS ZEVS 93 82 71"','alert'],['Signal silence — carrier dropped','alert']];const pick=a[Math.floor(Math.random()*a.length)];addLog(pick[0],pick[1]);switchTab('log',document.querySelectorAll('.tab')[5]);}
+
+addLog('SIGIL v6.0 — honest signal mode detection active','info');
+addLog('Morse suppressed on FT8/FT4 | RTTY only decodes when locked | FT8 correctly identified','info');
+</script>
